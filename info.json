@@ -1,6 +1,6 @@
 {
   "identifier": "com.github.wakewon.ai.translate",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "category": "translate",
   "name": "AiTranslate",
   "summary": "在 Bob 中连接云端或本地模型，支持 OpenAI、Claude 和 Gemini 等接口格式。",
@@ -16,7 +16,7 @@
       "type": "menu",
       "title": "请求格式",
       "defaultValue": "openai_chat",
-      "desc": "按配置助手的说明选择。多数服务可以保留默认的 OpenAI Chat Completions。",
+      "desc": "选择 AI 服务的 API 请求格式。默认使用 OpenAI Chat Completions。「鉴权方式」设为自动时，插件会按所选格式发送 API Key。",
       "menuValues": [
         {
           "title": "OpenAI Chat Completions（通用兼容）",
@@ -52,18 +52,18 @@
       "identifier": "baseURL",
       "type": "text",
       "title": "Base URL",
-      "desc": "把配置助手列出的 Base URL 粘贴到这里。这是 Bob 发送原文的服务地址。",
+      "desc": "填写 API 服务的基础地址。\n\nOpenAI → https://api.openai.com\nAnthropic → https://api.anthropic.com\nGemini → https://generativelanguage.googleapis.com\nDeepSeek → https://api.deepseek.com\nSiliconFlow → https://api.siliconflow.cn\nOllama（本机）→ http://localhost:11434",
       "textConfig": {
         "type": "visible",
         "height": 40,
-        "placeholderText": "粘贴服务地址"
+        "placeholderText": "https://api.openai.com"
       }
     },
     {
       "identifier": "endpointOverride",
       "type": "text",
       "title": "端点路径覆盖",
-      "desc": "通常留空，插件会自动补上路径。如果配置助手列出了这项，请复制完整路径，包括开头的 /。手动填写 Gemini 路径时要写出实际模型名。",
+      "desc": "留空使用请求格式的默认路径。覆盖时填写以 / 开头的路径，插件会将它拼接到 Base URL 后面，请避免重复填写 /v1。手动覆盖 Gemini 原生端点时，请写出实际模型 ID。\n\n各请求格式的默认路径\n- OpenAI Chat Completions（通用兼容） → /v1/chat/completions\n- OpenAI Responses API → /v1/responses\n- OpenAI Legacy Completions → /v1/completions\n- Anthropic Claude Messages → /v1/messages\n- Anthropic OpenAI 兼容 → /v1/chat/completions\n- Gemini generateContent → /v1beta/models/{model}:generateContent，流式使用 /v1beta/models/{model}:streamGenerateContent?alt=sse\n- Gemini OpenAI 兼容 → /v1beta/openai/chat/completions",
       "textConfig": {
         "type": "visible",
         "height": 40,
@@ -74,7 +74,7 @@
       "identifier": "apiKey",
       "type": "text",
       "title": "API Key",
-      "desc": "需要密钥时，粘贴服务商给你的 API Key。使用 bilibili 公共服务，或使用未开启密钥验证的本机模型时，可以留空。多个密钥用英文逗号隔开。",
+      "desc": "需要鉴权的服务请填写服务商签发的密钥或令牌。未开启鉴权的本地服务（如 Ollama、LM Studio）和 bilibili 公共服务可留空。留空时只发送你在「额外请求头」或「额外查询参数」中配置的凭据。支持用英文逗号分隔多个 Key。",
       "textConfig": {
         "type": "secure",
         "height": 40,
@@ -86,7 +86,7 @@
       "type": "menu",
       "title": "鉴权方式",
       "defaultValue": "auto",
-      "desc": "通常保留「自动」。如果配置助手列出了这一项，请按它给的名称选择。它决定 Bob 怎样把密钥交给服务商。",
+      "desc": "自动模式按请求格式发送 API Key。Gemini 原生默认使用 x-goog-api-key，其余格式默认使用 Bearer。自动模式优先使用已配置的标准鉴权头或 key 查询参数。\n\n也可以手动指定密钥的发送方式，例如 Claude 官方 API Key 选 x-api-key。选择「手动或无需鉴权」时，只发送你自行添加的鉴权信息。",
       "menuValues": [
         {
           "title": "自动（按请求格式）",
@@ -122,7 +122,7 @@
       "identifier": "model",
       "type": "text",
       "title": "模型",
-      "desc": "复制配置助手或服务商列出的完整模型名称。Azure OpenAI 要填自己的部署名，本机服务要填已加载的模型名。",
+      "desc": "填写当前端点支持的模型 ID。Azure OpenAI 填部署名，自托管服务填服务器列出的 ID。\n\nGemini 原生使用默认路径时填模型 ID，省略 models/ 前缀，留空则使用 gemini-2.5-flash。覆盖 Gemini 原生端点时以路径里的模型 ID 为准。",
       "textConfig": {
         "type": "visible",
         "placeholderText": "服务商提供的模型 ID"
@@ -133,7 +133,7 @@
       "type": "text",
       "title": "自定义系统指令",
       "defaultValue": "",
-      "desc": "日常翻译可以留空。想固定译文风格时，在这里写下要求，例如「保留术语和段落，只输出译文」。",
+      "desc": "可选。留空使用默认系统指令。支持以下变量。\n$text — 原文\n$sourceLang — 源语言\n$targetLang — 目标语言",
       "textConfig": {
         "type": "visible",
         "height": 120,
@@ -150,7 +150,7 @@
       "type": "text",
       "title": "自定义用户指令",
       "defaultValue": "",
-      "desc": "日常翻译可以留空。自己编写时请保留 $text，插件会用原文替换它。$sourceLang 和 $targetLang 会分别替换为原文语言和译文语言。",
+      "desc": "可选。留空使用默认用户指令。自定义时请保留 $text 变量，插件会用原文替换它。\n\n支持以下变量。\n$text — 原文\n$sourceLang — 源语言\n$targetLang — 目标语言",
       "textConfig": {
         "type": "visible",
         "height": 120,
@@ -167,6 +167,7 @@
       "type": "menu",
       "title": "流式输出",
       "defaultValue": "enable",
+      "desc": "默认开启，逐步显示译文。端点只支持普通响应时可关闭。「验证」始终发送非流式请求。",
       "menuValues": [
         {
           "title": "开启",
@@ -183,7 +184,7 @@
       "type": "menu",
       "title": "Markdown 渲染",
       "defaultValue": "enable",
-      "desc": "开启后，译文可以显示标题、列表和表格。需要查看原始代码或标记时可关闭。此功能需要 Bob 1.21.0 及以上和 macOS 13 及以上，较早版本显示纯文本。",
+      "desc": "默认开启，译文按 Markdown 渲染（标题、列表、代码块、表格等）。关闭时按纯文本显示。\n\n渲染需要 Bob 1.21.0 及以上和 macOS 13 及以上。较早版本会按纯文本显示原始 Markdown 标记。\n\n若翻译内容包含 * _ # | 等符号被误渲染，可关闭此项。也可在 Bob「偏好设置 → 翻译 → Markdown」中全局关闭。",
       "menuValues": [
         {
           "title": "开启",
@@ -199,7 +200,7 @@
       "identifier": "maxOutputTokens",
       "type": "text",
       "title": "最大输出 Token",
-      "desc": "可选。限制输出长度，留空则使用模型默认值。",
+      "desc": "可选。限制输出长度。留空时，Claude Messages 使用 4096，其余格式由服务端决定。",
       "textConfig": {
         "type": "visible",
         "placeholderText": "留空使用默认值"
@@ -209,7 +210,7 @@
       "identifier": "temperature",
       "type": "text",
       "title": "温度",
-      "desc": "可选。控制输出的随机性，值越低翻译越稳定。留空则不发送此参数。",
+      "desc": "可选。控制输出的随机性。仅在当前模型支持调节温度时填写，留空可使用服务端默认值。",
       "textConfig": {
         "type": "visible",
         "placeholderText": "例如 0.2"
@@ -241,7 +242,7 @@
       "identifier": "extraBody",
       "type": "text",
       "title": "额外请求体 (JSON)",
-      "desc": "关闭思考或调整强度时，在配置助手的「思考设置」中选择模型与档位，将生成的 JSON 填入此处。使用模型默认设置可留空。",
+      "desc": "可选。JSON 格式的额外参数会深度合并到请求体中。请使用当前端点和模型支持的字段。覆盖 input 或 messages 会替换翻译提示词。\n\n例如 {\"top_p\": 0.9, \"frequency_penalty\": 0.5}\n\n可在配置助手编辑参数，或复制「思考设置」生成的 JSON。",
       "textConfig": {
         "type": "visible",
         "height": 140,
