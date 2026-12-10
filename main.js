@@ -319,7 +319,12 @@ adapters.openai_responses = {
         var body = {
             model: model,
             instructions: prompts.systemPrompt,
-            input: prompts.userPrompt,
+            input: [
+                {
+                    role: 'user',
+                    content: [{ type: 'input_text', text: prompts.userPrompt }]
+                }
+            ],
             stream: isStream
         };
         var maxTokens = parseNumberOption('maxOutputTokens');
