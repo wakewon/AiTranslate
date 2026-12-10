@@ -2,6 +2,14 @@
   "identifier": "com.github.wakewon.ai.translate",
   "versions": [
     {
+      "version": "1.2.1",
+      "desc": "AiTranslate 1.2.1 更新",
+      "sha256": "5e13ccdd81fbe0e2ca0ec1c51987692dd7b6b51974e0228f5c42429c27a7852e",
+      "url": "https://github.com/wakewon/AiTranslate/releases/download/v1.2.1/AiTranslate-v1.2.1.bobplugin",
+      "minBobVersion": "1.8.0",
+      "timestamp": 1796889904000
+    },
+    {
       "version": "1.2.0",
       "desc": "AiTranslate 1.2.0 更新",
       "sha256": "e480cacffb0b7daa2855ab2aa223e5443379d68eca9c61ac03b28c3350147ce6",
