@@ -185,13 +185,26 @@ def groq(url):
         yield model(name, token_limit(row[context_col].replace(",", "")), token_limit(row[output_col].replace(",", "")))
 
 
+def gemini_tables(page):
+    # AI Studio serves Markdown with either HTML tables or Markdoc bullet rows.
+    # Normalize each HTML row separately, preserving empty cells and row boundaries.
+    def convert(table):
+        rows = []
+        for row in re.findall(r"<tr\b[^>]*>(.*?)</tr>", table[1], re.S):
+            fields = re.findall(r"<t[hd]\b[^>]*>(.*?)</t[hd]>", row, re.S)
+            rows.append("\n".join("* " + " ".join(field.split()) for field in fields))
+        return "{% table %}\n" + "\n---\n".join(rows) + "\n{% /table %}"
+
+    return re.sub(r"<table\b[^>]*>(.*?)</table>", convert, page, flags=re.S)
+
+
 def gemini_model(name):
     page = fetch(f"https://aistudio.google.com/docs/models/{name}.md")
-    if not re.search(r"\*\*Outputs?\*\* Text\s*\n", page):
+    if not re.search(r"\*\*Outputs?\*\*\s+Text\s*\n", page):
         raise ValueError(f"Gemini text output missing on {name}")
     # Older cards publish a separate input limit; that is not a unified context limit.
-    context = re.search(r"\*\*Context window \(unified input and output token limit\)\*\* ([\d,]+)", page)
-    output = re.search(r"\*\*(?:Output token limit|Max output)\*\* ([\d,]+)", page)
+    context = re.search(r"\*\*Context window \(unified input and output token limit\)\*\*\s+([\d,]+)", page)
+    output = re.search(r"\*\*(?:Output token limit|Max output)\*\*\s+([\d,]+)", page)
     if not output:
         raise ValueError(f"Gemini output limit missing on {name}")
     return model(name, int(context[1].replace(",", "")) if context else None, int(output[1].replace(",", "")))
@@ -203,11 +216,14 @@ def gemini(url):
     listing = fetch("https://aistudio.google.com/docs/models.md")
     active_tables = re.findall(r"^## All Gemini [^\n]+ models\b[^\n]*\n(.*?)(?=^## |\Z)", listing, re.M | re.S)
     listed = set(re.findall(r"/docs/models/(gemini-[a-z0-9.-]+)", "\n".join(active_tables)))
-    guide = fetch(url)
+    guide = gemini_tables(fetch(url))
     table = re.search(r"\{% table %\}\s*\* Model\s*\* Default thinking\s*\* Levels supported\s*(.*?)\{% /table %\}", guide, re.S)
-    if not listed or not table:
-        raise ValueError("Gemini model index or thinking levels table missing")
-    family = re.compile(r"gemini-[0-9.]+-(?:carbon|neon|argon|hydrogen|pro|flash(?:-lite)?)(?:-preview(?:-[0-9-]+)?)?")
+    if not listed:
+        raise ValueError("Gemini model index missing")
+    if not table:
+        raise ValueError("Gemini thinking levels table missing")
+    family = re.compile(r"gemini-helium|gemini-[0-9.]+-(?:carbon|neon|argon|hydrogen|pro|flash(?:-lite)?)(?:-preview(?:-[0-9-]+)?)?")
+    matched = False
     for row in table[1].split("---"):
         if not row.strip():
             continue
@@ -218,15 +234,19 @@ def gemini(url):
         if name not in listed or not family.fullmatch(name):
             continue
         item = gemini_model(name)
+        matched = True
         item["thinkingLevels"] = [level.strip() for level in values.split(",")]
         yield item
+
+    if not matched:
+        raise ValueError("No listed Gemini models matched the thinking table")
 
     # The stable 2.5 Flash-Lite still serves existing users and uses token budgets, not levels.
     # Stop offering it when Google removes it from the index or announces a sunset.
     legacy = "gemini-2.5-flash-lite"
     if f"](/docs/models/{legacy})" not in listing:
         return
-    lifecycle = fetch("https://aistudio.google.com/docs/deprecations.md")
+    lifecycle = gemini_tables(fetch("https://aistudio.google.com/docs/deprecations.md"))
     if not re.search(rf"\* `{re.escape(legacy)}`\s*\n\s*\* [^\n]+\n\s*\* No shutdown date announced", lifecycle):
         return
     budget = re.search(r"\* \*\*2\.5 Flash Lite\*\*\s*\* Model does not think\s*"

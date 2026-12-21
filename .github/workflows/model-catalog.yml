@@ -31,6 +31,7 @@ jobs:
       - name: Validate plugin options and the resulting snapshot
         id: changes
         run: |
+          python3 scripts/test_model_catalog.py
           python3 scripts/update-model-catalog.py --check
           node --test scripts/reasoning.test.cjs
           if ! git diff --quiet -- data/model-catalog.json; then
