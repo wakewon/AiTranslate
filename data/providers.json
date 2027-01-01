@@ -233,6 +233,23 @@
       "bob": "https://bobtranslate.com/service/translate/openrouter.html"
     },
     {
+      "id": "infron",
+      "name": "Infron",
+      "group": "gateway",
+      "status": "supported",
+      "format": "openai_chat",
+      "authMode": "auto",
+      "baseURL": "https://llm.onerouter.pro",
+      "endpointOverride": "",
+      "models": [
+        "openai/gpt-5-mini"
+      ],
+      "modelHint": "保留完整模型 ID，包括组织名和斜线。",
+      "note": "使用 Infron API Key。插件会自动添加 /v1/chat/completions，基础地址末尾不需要再填 /v1。",
+      "docs": "https://infron.ai/docs/overview/quickstart/text",
+      "bob": ""
+    },
+    {
       "id": "siliconflow",
       "name": "硅基流动 · SiliconFlow",
       "group": "gateway",
